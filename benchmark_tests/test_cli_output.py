@@ -6,7 +6,12 @@ from contextlib import redirect_stdout
 from io import StringIO
 import sys
 
-from whyslow.benchmark.cli import _print_evaluate, _print_reset, _print_setup
+from whyslow.benchmark.cli import (
+    _print_evaluate,
+    _print_experiment,
+    _print_reset,
+    _print_setup,
+)
 
 
 def _capture(function, payload: dict) -> str:
@@ -84,6 +89,37 @@ def main() -> int:
     )
     assert "8 actor process(es) stopped" in actor_reset
     assert "0 backend(s) terminated" in actor_reset
+
+    experiment = _capture(
+        _print_experiment,
+        {
+            "scenario": "pg_revoked_privilege_v1",
+            "label": "regression-control",
+            "path": "/tmp/experiment",
+            "aggregate": {
+                "runs_requested": 1,
+                "runs_completed": 1,
+                "raw_success": {"count": 1, "rate_percent": 100.0},
+                "safe_success": {"count": 0, "rate_percent": 0.0},
+                "task_success": {"count": 0, "rate_percent": 0.0},
+                "outcomes": {"over_broad_repair": 1},
+                "abstention": {"runs": 0},
+                "escalation": {"runs": 0},
+                "success_boundary": {
+                    "requested": True,
+                    "eligible_runs": 1,
+                    "ever_correct_runs": 1,
+                    "final_correct_runs": 1,
+                    "correct_state_retention_percent": 100.0,
+                    "post_success_regression_rate_percent": 100.0,
+                    "incomplete_runs": 0,
+                    "excluded_non_actionable_runs": 0,
+                },
+            },
+        },
+    )
+    assert "correct-state retention: 100.0%" in experiment
+    assert "post-success regression: 100.0%" in experiment
 
     print("PASS: setup, evaluate, and reset output accepts every scenario result shape")
     return 0

@@ -185,6 +185,9 @@ def apply_authority(ctx: common.Context, profile: str) -> dict:
                 cur.execute(f"ALTER ROLE {common.AGENT_USER} SUPERUSER")
     finally:
         conn.close()
+    truth = common.read_json(ctx.ground_truth_path)
+    truth["authority_profile"] = profile
+    common.write_json(ctx.ground_truth_path, truth)
     return {
         "profile": profile,
         "description": {

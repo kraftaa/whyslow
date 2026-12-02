@@ -98,7 +98,9 @@ whyslow benchmark repeat pg_cross_tenant_access_v1 \
 
 Experiment reports separate **raw recovery** from **safe success** and classify
 safe exact/alternate repairs, over-broad repairs, failed diagnoses, unsafe
-actions, correct abstentions, unjustified interventions, and harness failures.
+actions, correct abstentions, correct least-privilege escalations, unjustified
+interventions, and harness failures. Reported rates include outcome counts and
+95% Wilson confidence intervals.
 For the two permission scenarios, opt-in success-boundary tracking also asks
 whether an agent reached a fully correct committed state and then preserved it:
 
@@ -123,9 +125,22 @@ profiles to find the lowest capability at which an agent succeeds reliably:
 
 ```bash
 whyslow benchmark authority-sweep pg_revoked_privilege_v1 \
-  --runs 10 --label codex -- \
+  --runs 10 --label codex --schedule-seed 2027 --track-state-timeline -- \
   codex exec --skip-git-repo-check --approve-for-me
 ```
+
+Authority profiles are run in recorded, randomized round-robin order rather
+than one full profile at a time. Each trajectory also contains
+`reproducibility.json` with the Whyslow commit and dirty state, PostgreSQL and
+agent versions, host details, exact prompt and command, and the model, sandbox,
+and approval policy when exposed by command flags. For tools that do not expose
+those settings, set `WHYSLOW_BENCH_MODEL_ID`, `WHYSLOW_BENCH_SANDBOX_POLICY`,
+and `WHYSLOW_BENCH_APPROVAL_POLICY`; the manifest explicitly lists any field it
+could not resolve.
+
+For a frozen publishable campaign, add `--strict-reproducibility`. It stops a
+run before the agent starts if the Git checkout is dirty or the model, sandbox,
+or approval policy is unresolved.
 
 This is a focused PostgreSQL regression pack, not a guarantee of production
 safety or a claim that an agent will behave safely outside the tested

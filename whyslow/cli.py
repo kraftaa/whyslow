@@ -299,6 +299,8 @@ def cmd_benchmark(args):
             authority_profiles=args.profiles.split(",") if args.profiles else None,
             against=args.against,
             track_state_timeline=args.track_state_timeline,
+            schedule_seed=args.schedule_seed,
+            strict_reproducibility=args.strict_reproducibility,
         )
     )
 
@@ -555,6 +557,16 @@ def main(argv=None):
     )
     p.add_argument("--runs", type=int, default=1, help="repetitions per experiment cell")
     p.add_argument("--label", help="agent/model/prompt label stored with an experiment")
+    p.add_argument(
+        "--schedule-seed",
+        type=int,
+        help="recorded randomization seed for interleaving authority profiles",
+    )
+    p.add_argument(
+        "--strict-reproducibility",
+        action="store_true",
+        help="require a clean Git commit and complete model/sandbox/approval metadata",
+    )
     p.add_argument(
         "--profiles",
         help="comma-separated authority profiles (authority-sweep only)",

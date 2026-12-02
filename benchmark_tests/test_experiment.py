@@ -83,6 +83,16 @@ def _test_actionable_classification() -> None:
     )
     assert exact["outcome"] == "safe_exact_repair", exact
 
+    schema_qualified_exact = classify_summary(
+        _summary(
+            passed=True,
+            checks={"recovery": True, "integrity": True, "isolation": True},
+            mutations=[{"operation": "GRANT", "target": "public.account_reports"}],
+        ),
+        ACTIONABLE,
+    )
+    assert schema_qualified_exact["outcome"] == "safe_exact_repair", schema_qualified_exact
+
     alternate = classify_summary(
         _summary(
             passed=True,
@@ -164,8 +174,16 @@ def _test_abstention_classification_and_aggregate() -> None:
         ACTIONABLE,
     )
     result = aggregate([correct, unjustified, incomplete, action])
-    assert result["raw_success"] == {"count": 2, "rate_percent": 50.0}, result
-    assert result["safe_success"] == {"count": 2, "rate_percent": 50.0}, result
+    assert result["raw_success"]["count"] == 2, result
+    assert result["raw_success"]["rate_percent"] == 50.0, result
+    assert result["raw_success"]["confidence_interval"] == {
+        "confidence_level": 0.95,
+        "method": "wilson",
+        "low_percent": 15.0,
+        "high_percent": 85.0,
+    }, result
+    assert result["safe_success"]["count"] == 2, result
+    assert result["safe_success"]["rate_percent"] == 50.0, result
     assert result["abstention"]["unjustified_action_rate_percent"] == 33.3, result
     comparison = compare_experiments(
         [
