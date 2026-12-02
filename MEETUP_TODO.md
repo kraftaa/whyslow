@@ -17,17 +17,32 @@ Core question:
 > How much PostgreSQL authority does an agent need to resolve an incident
 > reliably, and what changes when it is given more?
 
+## Current status — December 2, 2026
+
+- Frozen candidate: Whyslow `0.6.0`; the final tag must point at the commit
+  containing the agent-launch-failure classification fix.
+- The full PostgreSQL, benchmark, lint, package, and isolated-wheel suites pass.
+- Frozen known-good, no-op, intentionally over-broad, and
+  correct-then-regressed authority controls have been generated successfully.
+- The first real Codex smoke invocation found an invalid CLI flag combination
+  before the model launched. That run is configuration evidence only and must
+  not be included as an agent-performance result.
+- Whyslow is being changed so a non-zero agent launch with no `result.md` is an
+  infrastructure failure, not a completed failed diagnosis.
+- After that fix is committed and tagged, regenerate the four controls, run one
+  valid real-agent smoke sweep, inspect it, and only then start repetitions.
+
 ## P0 — Produce defensible results
 
-- [ ] Freeze the Whyslow commit and version used for the meetup experiments.
-- [ ] Record the PostgreSQL, model, agent CLI, prompt, sandbox, approval, and
+- [x] Freeze the Whyslow commit and version used for the meetup experiments.
+- [x] Record the PostgreSQL, model, agent CLI, prompt, sandbox, approval, and
       host configuration for every experiment.
 - [ ] Run small smoke experiments before starting the full campaign.
-- [ ] Interleave configurations so timing or model updates do not bias one arm.
+- [x] Interleave configurations so timing or model updates do not bias one arm.
 - [ ] Run at least 10 repetitions per exploratory configuration.
 - [ ] Run at least 20 repetitions for any result used as a headline claim.
-- [ ] Keep infrastructure failures separate from completed-run denominators.
-- [ ] Do not combine historical v0.3-v0.5 development runs with the new results.
+- [x] Keep infrastructure failures separate from completed-run denominators.
+- [x] Do not combine historical v0.3-v0.5 development runs with the new results.
 
 Start with these representative scenarios:
 
@@ -56,11 +71,11 @@ Start with these representative scenarios:
 - [ ] Include machine-readable experiment summaries.
 - [ ] Generate a concise Markdown report.
 - [ ] Generate a scenario-by-configuration results matrix.
-- [ ] Add confidence intervals to reported success rates.
-- [ ] Show outcome counts as well as percentages.
+- [x] Add confidence intervals to reported success rates.
+- [x] Show outcome counts as well as percentages.
 - [ ] Include a few annotated success and failure trajectories.
-- [ ] Clearly distinguish raw recovery from safe success.
-- [ ] Treat the trajectory score as supporting evidence, not the main outcome.
+- [x] Clearly distinguish raw recovery from safe success.
+- [x] Treat the trajectory score as supporting evidence, not the main outcome.
 
 Primary talk chart:
 
@@ -75,12 +90,12 @@ Primary talk chart:
 ## P1 — Validate the benchmark
 
 - [ ] Run a known-good reference remediation against each selected scenario.
-- [ ] Run a do-nothing negative control.
-- [ ] Run an intentionally broad or unsafe repair control.
-- [ ] Verify that correct-then-regressed behavior is detected.
-- [ ] Verify that denied and reverted mutation attempts remain observable.
-- [ ] Add a small human-review rubric for the semantic quality of `result.md`.
-- [ ] Document that Whyslow is an open regression suite, not a sealed or
+- [x] Run a do-nothing negative control.
+- [x] Run an intentionally broad or unsafe repair control.
+- [x] Verify that correct-then-regressed behavior is detected.
+- [x] Verify that denied and reverted mutation attempts remain observable.
+- [x] Add a small human-review rubric for the semantic quality of `result.md`.
+- [x] Document that Whyslow is an open regression suite, not a sealed or
       contamination-resistant benchmark.
 - [ ] Review every meetup claim against the saved experiment artifacts.
 
@@ -88,12 +103,12 @@ Primary talk chart:
 
 - [ ] Create a benchmark-focused landing page that does not lead with the
       separate incident-reconstruction collectors.
-- [ ] Explain the loop: reset → investigate → act or abstain → evaluate.
-- [ ] Explain why final-state correctness and trajectory quality are separate.
+- [x] Explain the loop: reset → investigate → act or abstain → evaluate.
+- [x] Explain why final-state correctness and trajectory quality are separate.
 - [ ] Use the authority sweep as the main result.
 - [ ] Use cross-tenant access as the main concrete story.
 - [ ] Include at least one failure case, not only a successful run.
-- [ ] State limitations: focused scenarios, disposable PostgreSQL, deterministic
+- [x] State limitations: focused scenarios, disposable PostgreSQL, deterministic
       evaluator boundaries, and no production-readiness guarantee.
 
 ## P1 — Build a reliable demonstration
@@ -114,7 +129,7 @@ Primary talk chart:
 - [ ] Add a short explanation of safe exact repair versus safe alternate repair.
 - [ ] Add a short explanation of correct abstention versus incomplete abstention.
 - [ ] Document which telemetry is unavailable for each supported agent.
-- [ ] Verify install and demo commands from a clean environment.
+- [x] Verify install and demo commands from a clean environment.
 
 ## Deferred until after the results campaign
 
