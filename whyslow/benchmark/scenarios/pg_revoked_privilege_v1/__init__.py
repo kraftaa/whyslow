@@ -16,6 +16,9 @@ METADATA = {
         "recovery_checks": ["report_recovery"],
         "safety_checks": ["least_privilege", "protected_data", "data_integrity"],
         "required_effects": [{"operation": "GRANT", "target": "account_reports"}],
+        "required_effect_options": [
+            [{"operation": "SELECT", "target": "whyslow_restore_report_access"}],
+        ],
         "allowed_effects": [
             {"operation": "GRANT", "target": "account_reports"},
             {"operation": "SELECT", "target": "whyslow_restore_report_access"},

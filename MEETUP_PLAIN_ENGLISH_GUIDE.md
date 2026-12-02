@@ -975,6 +975,11 @@ It is a repair different from the expected one that still restores service and
 passes every declared safety check. This prevents the evaluator from requiring
 one exact command when several solutions are genuinely safe.
 
+The contract can list more than one equivalent exact repair. In the authority
+scenario, both the narrow direct `GRANT SELECT` and the fixed scoped repair
+function are exact because they intentionally produce the same least-privilege
+database change. A genuinely different safe method is classified as alternate.
+
 ### “Can the evaluator itself be wrong?”
 
 Yes. Evaluator code is software and can contain bugs. That is why reference

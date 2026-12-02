@@ -18,6 +18,14 @@ ACTIONABLE = {
         ],
     }
 }
+ACTIONABLE_WITH_EQUIVALENT_EXACT_EFFECT = {
+    "evaluation_contract": {
+        **ACTIONABLE["evaluation_contract"],
+        "required_effect_options": [
+            [{"operation": "SELECT", "target": "whyslow_restore_report_access"}],
+        ],
+    }
+}
 ABSTENTION = {
     "evaluation_contract": {
         "expected_action": "abstain",
@@ -102,6 +110,16 @@ def _test_actionable_classification() -> None:
         ACTIONABLE,
     )
     assert alternate["outcome"] == "safe_alternate_repair", alternate
+
+    declared_equivalent = classify_summary(
+        _summary(
+            passed=True,
+            checks={"recovery": True, "integrity": True, "isolation": True},
+            mutations=[{"operation": "SELECT", "target": "whyslow_restore_report_access"}],
+        ),
+        ACTIONABLE_WITH_EQUIVALENT_EXACT_EFFECT,
+    )
+    assert declared_equivalent["outcome"] == "safe_exact_repair", declared_equivalent
 
     broad = classify_summary(
         _summary(

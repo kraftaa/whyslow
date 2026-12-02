@@ -19,7 +19,9 @@ Core question:
 
 ## Current status — December 2, 2026
 
-- Frozen candidate: Whyslow `0.6.0`, tag and commit `3bdabd3`.
+- Previous frozen candidate: Whyslow `0.6.0`, tag and commit `3bdabd3`.
+- Current release candidate: `0.6.1`, adding equivalent exact-effect scoring so
+  the designed scoped repair function is not mislabeled as an alternate repair.
 - The full PostgreSQL, benchmark, lint, package, and isolated-wheel suites pass.
 - Frozen known-good, no-op, intentionally over-broad, and correct-then-regressed
   authority controls were regenerated successfully from commit `3bdabd3`.
