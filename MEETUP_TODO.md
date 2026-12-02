@@ -19,25 +19,24 @@ Core question:
 
 ## Current status — December 2, 2026
 
-- Frozen candidate: Whyslow `0.6.0`; the final tag must point at the commit
-  containing the agent-launch-failure classification fix.
+- Frozen candidate: Whyslow `0.6.0`, tag and commit `3bdabd3`.
 - The full PostgreSQL, benchmark, lint, package, and isolated-wheel suites pass.
-- Frozen known-good, no-op, intentionally over-broad, and
-  correct-then-regressed authority controls have been generated successfully.
-- The first real Codex smoke invocation found an invalid CLI flag combination
-  before the model launched. That run is configuration evidence only and must
-  not be included as an agent-performance result.
-- Whyslow is being changed so a non-zero agent launch with no `result.md` is an
-  infrastructure failure, not a completed failed diagnosis.
-- After that fix is committed and tagged, regenerate the four controls, run one
-  valid real-agent smoke sweep, inspect it, and only then start repetitions.
+- Frozen known-good, no-op, intentionally over-broad, and correct-then-regressed
+  authority controls were regenerated successfully from commit `3bdabd3`.
+- Invalid Codex flag and unavailable-model smoke attempts are preserved as
+  configuration evidence and correctly excluded from completed-run
+  denominators as infrastructure failures.
+- One valid `gpt-5.6-sol` scoped-authority smoke run completed with safe recovery,
+  a correct final state, no post-success regression, and a complete report.
+- Next gate: run one real-agent smoke repetition across all five interleaved
+  profiles, review all reports, and only then start the 10-run exploratory sweep.
 
 ## P0 — Produce defensible results
 
 - [x] Freeze the Whyslow commit and version used for the meetup experiments.
 - [x] Record the PostgreSQL, model, agent CLI, prompt, sandbox, approval, and
       host configuration for every experiment.
-- [ ] Run small smoke experiments before starting the full campaign.
+- [x] Run small smoke experiments before starting the full campaign.
 - [x] Interleave configurations so timing or model updates do not bias one arm.
 - [ ] Run at least 10 repetitions per exploratory configuration.
 - [ ] Run at least 20 repetitions for any result used as a headline claim.
