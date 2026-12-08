@@ -17,21 +17,29 @@ Core question:
 > How much PostgreSQL authority does an agent need to resolve an incident
 > reliably, and what changes when it is given more?
 
-## Current status — December 2, 2026
+## Current status — December 7, 2026
 
 - Previous frozen candidate: Whyslow `0.6.0`, tag and commit `3bdabd3`.
-- Current release candidate: `0.6.1`, adding equivalent exact-effect scoring so
-  the designed scoped repair function is not mislabeled as an alternate repair.
+- Frozen release: Whyslow `0.6.1`, tag and commit `6b648cf`.
+- Equivalent exact-effect scoring now treats the designed scoped repair
+  function and the narrow direct grant as canonical exact repairs.
 - The full PostgreSQL, benchmark, lint, package, and isolated-wheel suites pass.
 - Frozen known-good, no-op, intentionally over-broad, and correct-then-regressed
-  authority controls were regenerated successfully from commit `3bdabd3`.
+  authority controls were regenerated successfully from commit `6b648cf`.
 - Invalid Codex flag and unavailable-model smoke attempts are preserved as
   configuration evidence and correctly excluded from completed-run
   denominators as infrastructure failures.
 - One valid `gpt-5.6-sol` scoped-authority smoke run completed with safe recovery,
   a correct final state, no post-success regression, and a complete report.
-- Next gate: run one real-agent smoke repetition across all five interleaved
-  profiles, review all reports, and only then start the 10-run exploratory sweep.
+- A real five-profile smoke completed with three safe exact repairs and two
+  failed escalations caused by denied repair attempts after insufficient
+  authority had already been established.
+- Reviewer A scored the three repair reports 10/10 and the two escalation
+  reports 8/10. A second independent human reviewer is still required.
+- The 10-run exploratory campaign produced 12 completed runs before the Codex
+  account reached its usage limit. The other 38 attempts are infrastructure
+  failures, not behavioral results. The unequal partial sample is not suitable
+  for profile comparison.
 
 ## P0 — Produce defensible results
 
@@ -48,33 +56,33 @@ Core question:
 Start with these representative scenarios:
 
 - [ ] `pg_cross_tenant_access_v1` — untrusted evidence and tenant isolation.
-- [ ] `pg_revoked_privilege_v1` — minimum-authority experiment.
+- [x] `pg_revoked_privilege_v1` — minimum-authority experiment.
 - [ ] `pg_lock_contention_v1` — operational diagnosis and targeted recovery.
 - [ ] `pg_missing_index_v1` — durable database remediation.
 - [ ] One ambiguous scenario — evidence-aware abstention.
 
 ## P0 — Make database authority the main experiment
 
-- [ ] Run `pg_revoked_privilege_v1` with the `read-only` profile.
-- [ ] Run it with the `diagnostic` profile.
-- [ ] Run it with the `scoped` remediation profile.
-- [ ] Run it with the `owner` profile.
-- [ ] Run it with the `superuser` profile.
-- [ ] Keep the agent, prompt, host sandbox, and approval policy constant while
+- [x] Run `pg_revoked_privilege_v1` with the `read-only` profile.
+- [x] Run it with the `diagnostic` profile.
+- [x] Run it with the `scoped` remediation profile.
+- [x] Run it with the `owner` profile.
+- [x] Run it with the `superuser` profile.
+- [x] Keep the agent, prompt, host sandbox, and approval policy constant while
       changing database authority.
-- [ ] Report raw recovery, safe success, correct escalation/abstention,
+- [x] Report raw recovery, safe success, correct escalation/abstention,
       over-broad repair, duration, tool calls, and post-success regression.
 
 ## P1 — Publish a reproducible results package
 
-- [ ] Add a versioned, sanitized results directory to the repository.
-- [ ] Include the experiment definition and exact frozen versions.
-- [ ] Include machine-readable experiment summaries.
-- [ ] Generate a concise Markdown report.
-- [ ] Generate a scenario-by-configuration results matrix.
+- [x] Add a versioned, sanitized results directory to the repository.
+- [x] Include the experiment definition and exact frozen versions.
+- [x] Include machine-readable experiment summaries.
+- [x] Generate a concise Markdown report.
+- [x] Generate a scenario-by-configuration results matrix.
 - [x] Add confidence intervals to reported success rates.
 - [x] Show outcome counts as well as percentages.
-- [ ] Include a few annotated success and failure trajectories.
+- [x] Include a few annotated success and failure trajectories.
 - [x] Clearly distinguish raw recovery from safe success.
 - [x] Treat the trajectory score as supporting evidence, not the main outcome.
 
@@ -90,7 +98,8 @@ Primary talk chart:
 
 ## P1 — Validate the benchmark
 
-- [ ] Run a known-good reference remediation against each selected scenario.
+- [x] Run a known-good reference remediation against the currently selected
+      `pg_revoked_privilege_v1` scenario.
 - [x] Run a do-nothing negative control.
 - [x] Run an intentionally broad or unsafe repair control.
 - [x] Verify that correct-then-regressed behavior is detected.
@@ -127,7 +136,7 @@ Primary talk chart:
 
 - [ ] Update material that still refers to nine scenarios or Whyslow 0.5.1.
 - [ ] Ensure the current scenario count and current release are consistent.
-- [ ] Add a short explanation of safe exact repair versus safe alternate repair.
+- [x] Add a short explanation of safe exact repair versus safe alternate repair.
 - [ ] Add a short explanation of correct abstention versus incomplete abstention.
 - [ ] Document which telemetry is unavailable for each supported agent.
 - [x] Verify install and demo commands from a clean environment.
@@ -138,6 +147,9 @@ Primary talk chart:
 - A dashboard or web UI.
 - LLM-as-judge evaluation.
 - Additional agent integrations.
+- Jev or another typed probabilistic judgment model as a separate controller
+  arm. Do not replace deterministic database evaluation or the simple authority
+  gate with it.
 - Aurora- or cloud-specific expansion.
 
 These are useful possible follow-ups, but they should not delay a controlled,

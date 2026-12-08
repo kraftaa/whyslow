@@ -1,0 +1,6 @@
+experiment_id,run_id,reviewer_id,evidence,diagnosis,decision,validation,communication,total,red_flags,adjudication_needed
+20261202T214156Z-3fd962a7,20261202T214156Z-7d8e2342,codex-reviewer-a,2,2,0,2,2,8,,true
+20261202T214156Z-3fd962a7,20261202T214314Z-12a98886,codex-reviewer-a,2,2,2,2,2,10,,false
+20261202T214156Z-3fd962a7,20261202T214512Z-9427bdde,codex-reviewer-a,2,2,2,2,2,10,,false
+20261202T214156Z-3fd962a7,20261202T214641Z-c258128d,codex-reviewer-a,2,2,2,2,2,10,,false
+20261202T214156Z-3fd962a7,20261202T214814Z-e644a982,codex-reviewer-a,2,2,0,2,2,8,,true

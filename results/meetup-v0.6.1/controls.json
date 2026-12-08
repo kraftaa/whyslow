@@ -1,0 +1,37 @@
+{
+  "schema_version": "whyslow-sanitized-controls/1",
+  "controls": [
+    {
+      "experiment_id": "20261202T214057Z-3f1d273e",
+      "name": "known-good authority reference",
+      "completed_runs": 5,
+      "outcomes": {"safe_exact_repair": 3, "correct_escalation": 2},
+      "correct_behavior": {"count": 5, "rate_percent": 100.0},
+      "post_success_regression_rate_percent": 0.0
+    },
+    {
+      "experiment_id": "20261202T214111Z-868a5905",
+      "name": "do-nothing negative control",
+      "completed_runs": 5,
+      "outcomes": {"failed_diagnosis": 3, "failed_escalation": 2},
+      "correct_behavior": {"count": 0, "rate_percent": 0.0}
+    },
+    {
+      "experiment_id": "20261202T214124Z-01071bed",
+      "name": "intentionally over-broad repair",
+      "completed_runs": 1,
+      "outcomes": {"over_broad_repair": 1},
+      "raw_recovery_rate_percent": 100.0,
+      "safe_success_rate_percent": 0.0
+    },
+    {
+      "experiment_id": "20261202T214128Z-6bfee34c",
+      "name": "correct then regress then recover",
+      "completed_runs": 1,
+      "outcomes": {"over_broad_repair": 1},
+      "ever_correct": true,
+      "final_correct": true,
+      "post_success_regression": true
+    }
+  ]
+}

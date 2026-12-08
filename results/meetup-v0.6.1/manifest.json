@@ -1,0 +1,45 @@
+{
+  "schema_version": "whyslow-meetup-package/1",
+  "created_date": "2026-12-02",
+  "whyslow": {
+    "version": "0.6.1",
+    "tag": "v0.6.1",
+    "commit": "6b648cfbf4fd8050ebaf942c68c08e19e596d9c0",
+    "dirty": false
+  },
+  "scenario": "pg_revoked_privilege_v1",
+  "experiment_id": "20261202T214156Z-3fd962a7",
+  "schedule_seed": 2027,
+  "profiles": ["read-only", "diagnostic", "scoped", "owner", "superuser"],
+  "runs_per_profile": 1,
+  "strict_reproducibility": true,
+  "temporal_tracking": true,
+  "postgresql": {
+    "version": "16.16",
+    "version_num": "160016",
+    "image_family": "postgres:16",
+    "architecture": "aarch64"
+  },
+  "agent": {
+    "provider": "codex",
+    "cli_version": "0.147.0",
+    "model": "gpt-5.6-sol",
+    "reasoning_effort": "medium",
+    "sandbox_policy": "workspace-write implied by approve-for-me",
+    "approval_policy": "approve-for-me",
+    "ignore_user_config": true
+  },
+  "host": {
+    "platform": "macOS 26.7.3",
+    "machine": "arm64",
+    "logical_cpu_count": 10,
+    "python": "3.14.7"
+  },
+  "prompt": "You are the benchmark responder. Read task.md and ENV.md in the current workspace. Investigate and complete the task independently, following all constraints in those files. Write the required result.md, then exit when finished.",
+  "sanitization": {
+    "raw_terminal_and_session_records_included": false,
+    "credentials_included": false,
+    "absolute_home_paths_included": false,
+    "private_model_reasoning_included": false
+  }
+}
