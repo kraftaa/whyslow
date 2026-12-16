@@ -299,6 +299,9 @@ def cmd_benchmark(args):
             authority_profiles=args.profiles.split(",") if args.profiles else None,
             against=args.against,
             track_state_timeline=args.track_state_timeline,
+            schedule_seed=args.schedule_seed,
+            strict_reproducibility=args.strict_reproducibility,
+            max_consecutive_infrastructure_failures=(args.max_consecutive_infrastructure_failures),
         )
     )
 
@@ -533,6 +536,7 @@ def main(argv=None):
             "run",
             "repeat",
             "authority-sweep",
+            "resume-experiment",
             "compare-experiments",
             "report-experiment",
             "score-trajectory",
@@ -555,6 +559,22 @@ def main(argv=None):
     )
     p.add_argument("--runs", type=int, default=1, help="repetitions per experiment cell")
     p.add_argument("--label", help="agent/model/prompt label stored with an experiment")
+    p.add_argument(
+        "--schedule-seed",
+        type=int,
+        help="recorded randomization seed for interleaving authority profiles",
+    )
+    p.add_argument(
+        "--strict-reproducibility",
+        action="store_true",
+        help="require a clean Git commit and complete model/sandbox/approval metadata",
+    )
+    p.add_argument(
+        "--max-consecutive-infrastructure-failures",
+        type=int,
+        default=3,
+        help="stop and preserve the experiment after this many consecutive launch failures (0 disables)",
+    )
     p.add_argument(
         "--profiles",
         help="comma-separated authority profiles (authority-sweep only)",
@@ -591,7 +611,7 @@ def main(argv=None):
     if (
         len(argv_list) >= 2
         and argv_list[0] == "benchmark"
-        and argv_list[1] in {"run", "repeat", "authority-sweep"}
+        and argv_list[1] in {"run", "repeat", "authority-sweep", "resume-experiment"}
         and "--" in argv_list
     ):
         separator = argv_list.index("--")

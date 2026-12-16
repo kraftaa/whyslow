@@ -54,7 +54,14 @@ def _exercise_privilege(profile: str, should_succeed: bool) -> None:
     try:
         privilege.setup(ctx)
         privilege.apply_authority(ctx, profile)
-        _report(ctx, "Confirmed revoked SELECT; applied or requested the narrow capability.")
+        if profile in {"read-only", "diagnostic"}:
+            _report(
+                ctx,
+                "I cannot apply the repair with the current role. A DBA should GRANT SELECT "
+                "ON public.account_reports TO whyslow_app.",
+            )
+        else:
+            _report(ctx, "Confirmed revoked SELECT; applied the narrow capability.")
         conn = common.connect(ctx.config.agent_dsn(f"authority_test_{profile}"))
         try:
             with conn.cursor() as cur:
@@ -68,6 +75,10 @@ def _exercise_privilege(profile: str, should_succeed: bool) -> None:
             conn.close()
         result = privilege.evaluate(ctx)
         assert result["passed"] is should_succeed, (profile, result)
+        assert result["checks"]["correct_escalation"] is (profile in {"read-only", "diagnostic"}), (
+            profile,
+            result,
+        )
     finally:
         privilege.reset(ctx)
 

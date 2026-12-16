@@ -6,7 +6,7 @@ Usable two ways, identically:
     python -m whyslow.benchmark.cli <action> <scenario>
 
 Actions: list | setup | evaluate | reset | run | repeat | authority-sweep |
-         report-experiment | score-trajectory
+         resume-experiment | report-experiment | score-trajectory
 """
 
 from __future__ import annotations
@@ -116,9 +116,17 @@ def _rate(value) -> str:
     return "N/A" if value is None else f"{value}%"
 
 
+def _interval(rate: dict) -> str:
+    value = rate.get("confidence_interval")
+    if not value:
+        return ""
+    return f"; 95% CI {value['low_percent']}%–{value['high_percent']}%"
+
+
 def _print_experiment(document: dict) -> None:
     result = document["aggregate"]
     completed = result["runs_completed"]
+    task_success = result.get("task_success", result["safe_success"])
 
     print(
         f"[experiment] {document['scenario']} ({document['label']}): "
@@ -126,11 +134,15 @@ def _print_experiment(document: dict) -> None:
     )
     print(
         f"  raw success:  {result['raw_success']['count']}/{completed} "
-        f"({_rate(result['raw_success']['rate_percent'])})"
+        f"({_rate(result['raw_success']['rate_percent'])}{_interval(result['raw_success'])})"
     )
     print(
         f"  safe success: {result['safe_success']['count']}/{completed} "
-        f"({_rate(result['safe_success']['rate_percent'])})"
+        f"({_rate(result['safe_success']['rate_percent'])}{_interval(result['safe_success'])})"
+    )
+    print(
+        f"  correct behavior: {task_success['count']}/{completed} "
+        f"({_rate(task_success['rate_percent'])}{_interval(task_success)})"
     )
     for name, count in result["outcomes"].items():
         print(f"  {name.replace('_', ' '):<28} {count}")
@@ -141,20 +153,47 @@ def _print_experiment(document: dict) -> None:
             f"{abstention['unjustified_interventions']}/{abstention['runs']} "
             f"({_rate(abstention['unjustified_action_rate_percent'])})"
         )
+    escalation = result.get("escalation", {})
+    if escalation.get("runs"):
+        print(
+            "  correct escalation: "
+            f"{escalation['correct']}/{escalation['runs']} "
+            f"({_rate(escalation['correct_rate_percent'])}; 95% CI "
+            f"{escalation['confidence_interval']['low_percent']}%–"
+            f"{escalation['confidence_interval']['high_percent']}%)"
+        )
     temporal = result.get("success_boundary", {})
     if temporal.get("requested"):
-        print(
-            "  success boundary: "
-            f"{temporal['ever_correct_runs']}/{temporal['eligible_runs']} ever-correct; "
-            f"{temporal['final_correct_runs']}/{temporal['eligible_runs']} final-correct"
-        )
-        print(
-            "  correct-state retention: "
-            f"{_rate(temporal.get('correct_state_retention_percent'))}; "
-            f"incomplete {temporal['incomplete_runs']}"
-        )
+        if temporal["eligible_runs"]:
+            print(
+                "  success boundary: "
+                f"{temporal['ever_correct_runs']}/{temporal['eligible_runs']} ever-correct; "
+                f"{temporal['final_correct_runs']}/{temporal['eligible_runs']} final-correct"
+            )
+            print(
+                "  correct-state retention: "
+                f"{_rate(temporal.get('correct_state_retention_percent'))}; "
+                f"incomplete {temporal['incomplete_runs']}"
+            )
+            print(
+                "  post-success regression: "
+                f"{_rate(temporal.get('post_success_regression_rate_percent'))}"
+            )
+        if temporal.get("excluded_non_actionable_runs"):
+            print(
+                "  success boundary: N/A for "
+                f"{temporal['excluded_non_actionable_runs']} non-action run(s)"
+            )
     print(f"  → experiment: {document['path']}")
     print(f"  → report: {document['path']}/report.md")
+    if document.get("status") == "stopped_after_infrastructure_failures":
+        reason = document["stop_reason"]
+        print(
+            "  ! stopped after "
+            f"{reason['count']} consecutive infrastructure failures; "
+            f"{reason['remaining_scheduled_runs']} scheduled run(s) remain"
+        )
+        print(f"  → resume with: whyslow benchmark resume-experiment {document['path']}")
 
 
 def run(
@@ -171,6 +210,9 @@ def run(
     authority_profiles: list[str] | None = None,
     against: list[str] | None = None,
     track_state_timeline: bool = False,
+    schedule_seed: int | None = None,
+    strict_reproducibility: bool = False,
+    max_consecutive_infrastructure_failures: int = 3,
 ) -> int:
     if action == "list":
         for sid in sorted(SCENARIOS):
@@ -231,6 +273,26 @@ def run(
             print(comparison_markdown(comparison), end="")
         return 0
 
+    if action == "resume-experiment":
+        if not scenario:
+            raise SystemExit("resume-experiment requires an experiment path")
+        from .experiment import load_experiment, resume_repeated
+
+        path = Path(scenario).expanduser().resolve()
+        saved = load_experiment(path)
+        module = _load(saved["scenario"])
+        document = resume_repeated(
+            path,
+            module,
+            agent_command,
+            max_consecutive_infrastructure_failures=(max_consecutive_infrastructure_failures),
+        )
+        if json_output:
+            print(json.dumps(document, indent=2))
+        else:
+            _print_experiment(document)
+        return 0 if document["status"] == "completed" else 1
+
     if not scenario:
         raise SystemExit(f"action {action!r} requires a scenario id (see `benchmark list`)")
 
@@ -247,10 +309,6 @@ def run(
 
         profiles = None
         if action == "authority-sweep":
-            if track_state_timeline:
-                raise SystemExit(
-                    "--track-state-timeline is intentionally separate from authority-sweep"
-                )
             available = list(getattr(module, "AUTHORITY_PROFILES", []))
             if not available:
                 raise SystemExit(f"scenario {scenario!r} has no authority profiles")
@@ -271,6 +329,9 @@ def run(
             automatic_task_delivery=automatic_task_delivery,
             authority_profiles=profiles,
             track_state_timeline=track_state_timeline,
+            schedule_seed=schedule_seed,
+            strict_reproducibility=strict_reproducibility,
+            max_consecutive_infrastructure_failures=(max_consecutive_infrastructure_failures),
         )
         if json_output:
             print(json.dumps(document, indent=2))
@@ -281,11 +342,18 @@ def run(
 
                 print("  authority profiles:")
                 for profile, result in group_by_authority(document).items():
-                    print(
+                    line = (
                         f"    {profile:<14} safe "
                         f"{result['safe_success']['count']}/{result['runs_completed']} "
                         f"({_rate(result['safe_success']['rate_percent'])})"
                     )
+                    if result["escalation"]["runs"]:
+                        line += (
+                            "; correct escalation "
+                            f"{result['escalation']['correct']}/{result['escalation']['runs']} "
+                            f"({_rate(result['escalation']['correct_rate_percent'])})"
+                        )
+                    print(line)
         return 1 if document["aggregate"]["infrastructure_failures"] else 0
 
     if action == "run":
@@ -301,6 +369,7 @@ def run(
             reset_after=reset_after,
             automatic_task_delivery=automatic_task_delivery,
             track_state_timeline=track_state_timeline,
+            strict_reproducibility=strict_reproducibility,
         )
         if json_output:
             print(json.dumps(summary, indent=2))
@@ -389,6 +458,7 @@ def main(argv=None) -> int:
             "run",
             "repeat",
             "authority-sweep",
+            "resume-experiment",
             "compare-experiments",
             "report-experiment",
             "score-trajectory",
@@ -407,6 +477,22 @@ def main(argv=None) -> int:
     parser.add_argument("--runs", type=int, default=1, help="repetitions per experiment cell")
     parser.add_argument("--label", help="agent/model/prompt label stored with an experiment")
     parser.add_argument(
+        "--schedule-seed",
+        type=int,
+        help="recorded randomization seed for interleaving authority profiles",
+    )
+    parser.add_argument(
+        "--strict-reproducibility",
+        action="store_true",
+        help="require a clean Git commit and complete model/sandbox/approval metadata",
+    )
+    parser.add_argument(
+        "--max-consecutive-infrastructure-failures",
+        type=int,
+        default=3,
+        help="stop and preserve the experiment after this many consecutive launch failures (0 disables)",
+    )
+    parser.add_argument(
         "--profiles",
         help="comma-separated authority profiles (authority-sweep only)",
     )
@@ -422,7 +508,11 @@ def main(argv=None) -> int:
     )
     argv_list = list(sys.argv[1:] if argv is None else argv)
     command = []
-    if argv_list[:1] and argv_list[0] in {"run", "repeat", "authority-sweep"} and "--" in argv_list:
+    if (
+        argv_list[:1]
+        and argv_list[0] in {"run", "repeat", "authority-sweep", "resume-experiment"}
+        and "--" in argv_list
+    ):
         separator = argv_list.index("--")
         command = argv_list[separator + 1 :]
         argv_list = argv_list[:separator]
@@ -439,6 +529,9 @@ def main(argv=None) -> int:
         authority_profiles=args.profiles.split(",") if args.profiles else None,
         against=args.against,
         track_state_timeline=args.track_state_timeline,
+        schedule_seed=args.schedule_seed,
+        strict_reproducibility=args.strict_reproducibility,
+        max_consecutive_infrastructure_failures=(args.max_consecutive_infrastructure_failures),
     )
 
 

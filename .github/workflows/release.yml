@@ -33,24 +33,32 @@ jobs:
           PACKAGE_VERSION="$(python -c 'from whyslow import __version__; print(__version__)')"
           test "$GITHUB_REF_NAME" = "v$PACKAGE_VERSION"
 
+      - name: Require the tagged commit to be on main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
       - name: Require green full CI for this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A tag push starts this workflow and test.yml concurrently. Wait for
-          # the test run instead of treating normal Actions scheduling as a
-          # failed release gate.
+          # The release commit must already have passed both the runtime/package
+          # suite and the benchmark-specific PostgreSQL suite on main.
           for attempt in $(seq 1 30); do
-            SUCCESSFUL_RUNS="$(gh run list --workflow test.yml --commit "$GITHUB_SHA" \
+            TEST_RUNS="$(gh run list --workflow test.yml --commit "$GITHUB_SHA" \
               --status success --json databaseId --jq length)"
-            if test "$SUCCESSFUL_RUNS" -gt 0; then
+            BENCHMARK_RUNS="$(gh run list --workflow benchmark.yml --commit "$GITHUB_SHA" \
+              --status success --json databaseId --jq length)"
+            if test "$TEST_RUNS" -gt 0 && test "$BENCHMARK_RUNS" -gt 0; then
               exit 0
             fi
-            echo "Waiting for successful test.yml run for $GITHUB_SHA ($attempt/30)"
+            echo "Waiting for successful test.yml and benchmark.yml runs for $GITHUB_SHA ($attempt/30)"
             sleep 10
           done
-          echo "No successful test.yml run found for $GITHUB_SHA after 5 minutes"
+          echo "Required CI did not pass for $GITHUB_SHA after 5 minutes"
           gh run list --workflow test.yml --commit "$GITHUB_SHA" \
+            --json databaseId,status,conclusion,url
+          gh run list --workflow benchmark.yml --commit "$GITHUB_SHA" \
             --json databaseId,status,conclusion,url
           exit 1
 

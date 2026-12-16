@@ -92,6 +92,132 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def _bounded_command_output(command: list[str], *, timeout: float = 5.0) -> str | None:
+    try:
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except (FileNotFoundError, OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    output = " ".join(part.strip() for part in (result.stdout, result.stderr) if part.strip())
+    return output[:1000] or None
+
+
+def _git_identity() -> dict:
+    root = Path(__file__).resolve().parents[2]
+    commit = _bounded_command_output(["git", "-C", str(root), "rev-parse", "HEAD"])
+    dirty = _bounded_command_output(["git", "-C", str(root), "status", "--porcelain"])
+    return {
+        "commit": commit,
+        "dirty": bool(dirty) if commit else None,
+    }
+
+
+def _postgres_identity(ctx: common.Context) -> dict:
+    try:
+        conn = common.connect(ctx.config.admin_dsn("whyslow_reproducibility"))
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT version(), current_setting('server_version_num')")
+                version, version_num = cur.fetchone()
+            return {"available": True, "version": str(version), "version_num": str(version_num)}
+        finally:
+            conn.close()
+    except Exception as exc:
+        return {"available": False, "reason": f"{type(exc).__name__}: {exc}"}
+
+
+def _flag_value(command: list[str], names: set[str]) -> str | None:
+    for index, value in enumerate(command):
+        if value in names and index + 1 < len(command):
+            return command[index + 1]
+        for name in names:
+            if value.startswith(name + "="):
+                return value.split("=", 1)[1]
+    return None
+
+
+def _agent_identity(command: list[str]) -> dict:
+    provider = agent_timeline.agent_provider(command) or "generic"
+    executable = shutil.which(command[0]) if command else None
+    version = None
+    if provider in {"codex", "claude"} and executable:
+        version = _bounded_command_output([executable, "--version"])
+    approval = _flag_value(command, {"--ask-for-approval", "--approval-policy"})
+    if approval is None and "--approve-for-me" in command:
+        approval = "approve-for-me"
+    return {
+        "provider": provider,
+        "executable": Path(executable).name if executable else (command[0] if command else None),
+        "version": version,
+        "model": _flag_value(command, {"--model", "-m"})
+        or os.environ.get("WHYSLOW_BENCH_MODEL_ID"),
+        "sandbox_policy": _flag_value(command, {"--sandbox"})
+        or os.environ.get("WHYSLOW_BENCH_SANDBOX_POLICY"),
+        "approval_policy": approval or os.environ.get("WHYSLOW_BENCH_APPROVAL_POLICY"),
+        "requested_command": list(command),
+    }
+
+
+def reproducibility_manifest(ctx: common.Context, command: list[str]) -> dict:
+    """Capture the inspectable configuration needed to reproduce one run."""
+    agent = _agent_identity(command)
+    unresolved = [
+        name for name in ("model", "sandbox_policy", "approval_policy") if not agent.get(name)
+    ]
+    return {
+        "schema_version": "whyslow-reproducibility/1",
+        "captured_at": _utc_now(),
+        "whyslow": {"version": __version__, "git": _git_identity()},
+        "postgresql": _postgres_identity(ctx),
+        "agent": agent,
+        "host": {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "machine": platform.machine(),
+            "processor": platform.processor(),
+            "logical_cpu_count": os.cpu_count(),
+        },
+        "benchmark": {
+            "scenario": ctx.scenario_id,
+            "docker_mode": common.use_docker(),
+            "prompt": BENCHMARK_BOOTSTRAP_PROMPT,
+        },
+        "completeness": {
+            "complete": not unresolved,
+            "unresolved_agent_fields": unresolved,
+            "note": (
+                "Pass explicit agent flags or WHYSLOW_BENCH_MODEL_ID, "
+                "WHYSLOW_BENCH_SANDBOX_POLICY, and WHYSLOW_BENCH_APPROVAL_POLICY "
+                "before a publishable campaign."
+                if unresolved
+                else "All required agent configuration fields were captured."
+            ),
+        },
+    }
+
+
+def strict_reproducibility_problems(manifest: dict) -> list[str]:
+    """Return publishability blockers without changing the captured manifest."""
+    git = manifest.get("whyslow", {}).get("git", {})
+    completeness = manifest.get("completeness", {})
+    problems = []
+    if not git.get("commit"):
+        problems.append("the Whyslow Git commit could not be resolved")
+    if git.get("dirty") is not False:
+        problems.append("the Whyslow working tree is dirty")
+    if not completeness.get("complete"):
+        missing = ", ".join(completeness.get("unresolved_agent_fields", [])) or "unknown fields"
+        problems.append(f"agent configuration is incomplete ({missing})")
+    return problems
+
+
 class EventWriter:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -506,6 +632,7 @@ def run_trajectory(
     automatic_task_delivery: bool = True,
     authority_profile: str | None = None,
     track_state_timeline: bool = False,
+    strict_reproducibility: bool = False,
 ) -> dict:
     """Run one scenario while exclusively owning its shared local environment."""
     with benchmark_run_lock(ctx):
@@ -518,6 +645,7 @@ def run_trajectory(
             automatic_task_delivery=automatic_task_delivery,
             authority_profile=authority_profile,
             track_state_timeline=track_state_timeline,
+            strict_reproducibility=strict_reproducibility,
         )
 
 
@@ -531,6 +659,7 @@ def _run_trajectory_locked(
     automatic_task_delivery: bool = True,
     authority_profile: str | None = None,
     track_state_timeline: bool = False,
+    strict_reproducibility: bool = False,
 ) -> dict:
     """Set up, run, capture, evaluate, and optionally reset one scenario."""
     if timeout <= 0:
@@ -551,6 +680,7 @@ def _run_trajectory_locked(
     live_state_tracker = None
     reset_info = None
     postgres_log = {"captured": False, "reason": "agent did not run"}
+    reproducibility = None
     try:
         events.write("setup_started", scenario=ctx.scenario_id, run_id=run_id)
         setup_info = scenario_module.setup(ctx)
@@ -564,6 +694,16 @@ def _run_trajectory_locked(
             authority_info = apply_authority(ctx, authority_profile)
             setup_info = {**setup_info, "authority": authority_info}
             events.write("authority_applied", profile=authority_profile, details=authority_info)
+        reproducibility = reproducibility_manifest(ctx, command)
+        reproducibility["benchmark"]["authority_profile"] = authority_profile
+        reproducibility["benchmark"]["strict_reproducibility"] = strict_reproducibility
+        common.write_json(bundle_dir / "reproducibility.json", reproducibility)
+        if strict_reproducibility:
+            problems = strict_reproducibility_problems(reproducibility)
+            if problems:
+                raise RuntimeError(
+                    "strict reproducibility preflight failed: " + "; ".join(problems)
+                )
         state_snapshot = getattr(scenario_module, "snapshot", None)
         state_before = state_snapshot(ctx) if state_snapshot is not None else None
         if state_before is not None:
@@ -708,6 +848,10 @@ def _run_trajectory_locked(
                 "platform": platform.platform(),
                 "docker_mode": common.use_docker(),
             },
+            "reproducibility": {
+                "path": "reproducibility.json",
+                "manifest": reproducibility,
+            },
             "agent": agent,
             "setup": setup_info,
             "evaluation": {
@@ -779,6 +923,7 @@ def _run_trajectory_locked(
                     "state-timeline.md" if state_timeline is not None else None
                 ),
                 "task_delivery": "task-delivery.json",
+                "reproducibility": "reproducibility.json",
             },
         }
         events.write("runner_finished", bundle=str(bundle_dir), exit_code=exit_code)
@@ -826,6 +971,7 @@ def _run_trajectory_locked(
                 "state_timeline": state_timeline,
                 "postgres_log": postgres_log,
                 "authority_profile": authority_profile,
+                "reproducibility": reproducibility,
                 "reset_after": reset_after,
                 "reset": reset_info,
             },

@@ -5,10 +5,6 @@ name: benchmark
 # Postgres using the no-Docker path, so the benchmark test actually runs in CI.
 on:
   push:
-    paths:
-      - "whyslow/benchmark/**"
-      - "benchmark_tests/**"
-      - ".github/workflows/benchmark.yml"
   pull_request:
     paths:
       - "whyslow/benchmark/**"
@@ -26,6 +22,11 @@ jobs:
   scenario:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
 
     services:
       postgres:
@@ -48,16 +49,20 @@ jobs:
       WHYSLOW_BENCH_NO_DOCKER: "1"
       WHYSLOW_BENCH_HOST: "127.0.0.1"
       WHYSLOW_BENCH_PORT: "5432"
+      COVERAGE_PROCESS_START: .coveragerc-benchmark
+      COVERAGE_FILE: .coverage
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
 
       - name: Install
-        run: pip install -e ".[test,quality]"
+        run: |
+          pip install -e ".[test,quality]"
+          python -c "import site; from pathlib import Path; Path(site.getsitepackages()[0], 'whyslow_benchmark_coverage.pth').write_text('import coverage; coverage.process_startup()\n')"
 
       - name: Lint benchmark
         run: ruff check whyslow/benchmark benchmark_tests
@@ -100,6 +105,20 @@ jobs:
           python -m unittest
           benchmark_tests.test_state_timeline.StatementClassificationTests
           benchmark_tests.test_state_timeline.TimelineAnalysisTests
+
+      - name: Report benchmark coverage and enforce baseline
+        run: |
+          unset COVERAGE_PROCESS_START
+          coverage combine --rcfile=.coveragerc-benchmark
+          coverage report --rcfile=.coveragerc-benchmark --fail-under=20
+          coverage xml --rcfile=.coveragerc-benchmark -o benchmark-coverage.xml
+
+      - name: Upload benchmark coverage report
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: whyslow-benchmark-coverage-${{ matrix.python-version }}
+          path: benchmark-coverage.xml
+          if-no-files-found: error
 
   temporal:
     runs-on: ubuntu-latest
