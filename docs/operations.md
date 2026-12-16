@@ -35,7 +35,7 @@ The JSON form preserves exact windows, coverage gaps, contributors, named
 signals, blocking remediation fields, and CloudWatch source-instance
 provenance without requiring automation to parse terminal prose. Set-like
 values are sorted and explicit-window reports are deterministic. Compatibility
-rules and field descriptions are documented in [JSON_OUTPUT.md](JSON_OUTPUT.md).
+rules and field descriptions are documented in [JSON_OUTPUT.md](../JSON_OUTPUT.md).
 
 Aurora mode requires IAM permissions for `rds:DescribeDBClusters` and
 `cloudwatch:GetMetricStatistics`. `whyslow doctor` resolves the current

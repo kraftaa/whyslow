@@ -1,0 +1,7 @@
+[run]
+source = whyslow.benchmark
+parallel = true
+
+[report]
+show_missing = true
+skip_covered = true
