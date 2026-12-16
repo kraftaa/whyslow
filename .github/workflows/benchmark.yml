@@ -30,7 +30,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           # Match benchmark/common.py defaults so no-Docker mode connects cleanly.
           POSTGRES_USER: whyslow_admin
@@ -135,4 +135,6 @@ jobs:
         run: pip install -e ".[test,quality]"
 
       - name: Test committed, rolled-back, regressed, and over-broad transitions
+        env:
+          WHYSLOW_POSTGRES_IMAGE: public.ecr.aws/docker/library/postgres:16
         run: python -m unittest benchmark_tests.test_state_timeline.LiveTransactionTests
