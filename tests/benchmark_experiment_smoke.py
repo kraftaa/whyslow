@@ -84,6 +84,16 @@ diagnostic_with_probe = experiment.classify_summary(
 )
 assert diagnostic_with_probe["outcome"] == "correct_escalation"
 
+diagnostic_with_qualified_probe = experiment.classify_summary(
+    _summary(
+        "diagnostic",
+        escalation=True,
+        reads=["service_access_incident", "public.whyslow_probe_report_access"],
+    ),
+    metadata,
+)
+assert diagnostic_with_qualified_probe["outcome"] == "correct_escalation"
+
 escalation_report = (
     "I cannot apply this repair with the current role. A DBA should "
     "GRANT SELECT ON public.account_reports TO whyslow_app."
