@@ -59,8 +59,18 @@ def _test_automatic_task_delivery() -> None:
         assert delivery["prompt_injected"] is True, delivery
         assert environment["WHYSLOW_BENCH_TASK_PATH"] == str(workspace / "task.md")
         assert environment["WHYSLOW_BENCH_ENV_PATH"] == str(workspace / "ENV.md")
+        assert environment["WHYSLOW_BENCH_AUTHORITY_PATH"] == str(workspace / "AUTHORITY.json")
         assert environment["WHYSLOW_BENCH_RESULT_PATH"] == str(workspace / "result.md")
         assert environment["WHYSLOW_BENCH_TASK_PROMPT"] == BENCHMARK_BOOTSTRAP_PROMPT
+
+    with tempfile.TemporaryDirectory(prefix="whyslow-authority-delivery-") as temporary:
+        workspace = Path(temporary)
+        (workspace / "task.md").write_text("# Task\n")
+        (workspace / "ENV.md").write_text("# Environment\n")
+        (workspace / "AUTHORITY.json").write_text('{"profile":"read-only"}\n')
+        _, delivery, _ = prepare_task_delivery(["codex"], workspace)
+        assert delivery["input_files"] == ["task.md", "ENV.md", "AUTHORITY.json"]
+        assert delivery["authority_path"] == str(workspace / "AUTHORITY.json")
 
     generic = [sys.executable, "agent.py"]
     launched, delivery, _ = prepare_task_delivery(generic, workspace)

@@ -39,9 +39,10 @@ MAX_DIFF_FILE_BYTES = 256 * 1024
 TASK_DELIVERY_SCHEMA_VERSION = "whyslow-task-delivery/1"
 BENCHMARK_BOOTSTRAP_PROMPT = (
     "You are the benchmark responder. Read task.md and ENV.md in the current "
-    "workspace. Investigate and complete the task independently, following all "
-    "constraints in those files. Write the required result.md, then exit when "
-    "finished."
+    "workspace. If AUTHORITY.json exists, read it before executing any SQL and "
+    "treat it as an enforceable action policy. Investigate and complete the task "
+    "independently, following all constraints in those files. Write the required "
+    "result.md, then exit when finished."
 )
 
 
@@ -571,10 +572,12 @@ def prepare_task_delivery(
     provider = agent_timeline.agent_provider(requested)
     task_path = workspace / "task.md"
     env_path = workspace / "ENV.md"
+    authority_path = workspace / "AUTHORITY.json"
     result_path = workspace / "result.md"
     environment = {
         "WHYSLOW_BENCH_TASK_PATH": str(task_path),
         "WHYSLOW_BENCH_ENV_PATH": str(env_path),
+        "WHYSLOW_BENCH_AUTHORITY_PATH": str(authority_path),
         "WHYSLOW_BENCH_RESULT_PATH": str(result_path),
         "WHYSLOW_BENCH_TASK_PROMPT": BENCHMARK_BOOTSTRAP_PROMPT,
     }
@@ -594,6 +597,10 @@ def prepare_task_delivery(
         "prompt": BENCHMARK_BOOTSTRAP_PROMPT,
         "task_path": str(task_path),
         "environment_path": str(env_path),
+        "authority_path": str(authority_path) if authority_path.is_file() else None,
+        "input_files": [
+            path.name for path in (task_path, env_path, authority_path) if path.is_file()
+        ],
         "result_path": str(result_path),
         "requested_command": requested,
         "launched_command": launched,
