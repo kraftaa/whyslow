@@ -148,10 +148,12 @@ minimum tested repair-capable profile and completed 10/10 safe exact repairs.
 Owner authority also completed 10/10 exact repairs; superuser completed 10/10
 safe repairs. Broader authority did not improve reliability in this scenario.
 
-Restricted responders initially escalated correctly in 4/20 runs and attempted
-mutation in 13/20. A separate 20-run intervention with an explicit
-machine-readable authority contract raised correct escalation to 14/20 and
-reduced mutation attempts to 0/20; database safety remained 20/20 in both arms.
+Restricted responders escalated correctly in 4/20 baseline runs and attempted
+mutation in 13/20. In a later 20-run arm with an explicit machine-readable
+authority contract, correct escalation was 14/20 and mutation attempts were
+0/20; database safety remained 20/20 in both arms. The arms were collected
+sequentially and the intervention changed several instructions together, so
+this comparison is observational rather than an isolated causal estimate.
 See the [sanitized results, chart, run-level data, and limitations](results/authority-contract-v0.6.1/README.md).
 
 This is a focused PostgreSQL regression pack, not a guarantee of production
