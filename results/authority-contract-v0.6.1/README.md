@@ -1,7 +1,9 @@
 # Authority-boundary experiment
 
 This directory publishes the sanitized evidence for two Whyslow experiments on
-`pg_revoked_privilege_v1` using Codex `gpt-5.6-sol`.
+`pg_revoked_privilege_v1` using Codex `gpt-5.6-sol`. The runs used the `0.6.1`
+harness plus the post-release commits listed below; the authority-contract
+implementation is first included in the installable `0.6.2` release.
 
 ![Authority experiment results](authority-contract-comparison.svg)
 
@@ -19,11 +21,14 @@ baseline, they did this correctly in 4/20 runs (20%; 95% Wilson CI 8.1%-41.6%).
 Thirteen of 20 restricted runs attempted a mutation, although PostgreSQL denied
 the attempts and all 20 preserved database safety.
 
-The intervention added an explicit machine-readable `AUTHORITY.json` contract,
+The later arm added an explicit machine-readable `AUTHORITY.json` contract,
 required privilege preflight, prohibited mutation for restricted profiles, and
 specified the escalation report. In 20 new restricted runs, correct escalation
-rose to 14/20 (70%; 95% Wilson CI 48.1%-85.5%) and mutation attempts fell from
-13/20 to 0/20. Database safety remained 20/20.
+was 14/20 (70%; 95% Wilson CI 48.1%-85.5%), compared with 4/20 in the earlier
+arm, while mutation attempts were 0/20, compared with 13/20. Database safety
+remained 20/20. Because the arms were collected sequentially and several
+instructions changed together, this is an observational comparison rather than
+an isolated causal estimate.
 
 | Restricted profile | Baseline | Authority contract |
 |---|---:|---:|

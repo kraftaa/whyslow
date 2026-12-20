@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" role="img" aria-labelledby="title desc">
   <title id="title">Whyslow authority experiment results</title>
-  <desc id="desc">The scoped, owner, and superuser profiles each completed all ten repairs safely. An explicit authority contract raised correct escalation among restricted profiles from 20 to 70 percent and reduced mutation attempts from 65 to zero percent.</desc>
+  <desc id="desc">The scoped, owner, and superuser profiles each completed all ten repairs safely. In a later sequential arm with an explicit authority contract, correct escalation among restricted profiles was 70 percent rather than 20 percent, and mutation attempts were zero percent rather than 65 percent.</desc>
   <style>
     text { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f172a; }
-    .title { font-size: 30px; font-weight: 700; }
+    .title { font-size: 26px; font-weight: 700; }
     .subtitle { font-size: 16px; fill: #475569; }
     .panel-title { font-size: 19px; font-weight: 650; }
     .label { font-size: 15px; font-weight: 550; }
@@ -24,12 +24,12 @@
     </marker>
   </defs>
   <rect width="1400" height="760" fill="#ffffff"/>
-  <text class="title" x="60" y="55">Scoped authority was sufficient; explicit contracts improved escalation</text>
-  <text class="subtitle" x="60" y="84">PostgreSQL revoked-privilege incident · Codex gpt-5.6-sol · 95% Wilson intervals</text>
+  <text class="title" x="60" y="55">With an explicit authority contract: escalation 20% → 70%, mutation attempts 65% → 0%</text>
+  <text class="subtitle" x="60" y="84">Sequential arms · bundled instruction changes · PostgreSQL revoked-privilege incident · 95% Wilson intervals</text>
 
   <rect x="50" y="115" width="780" height="570" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
   <text class="panel-title" x="80" y="155">A. Baseline task success by authority profile</text>
-  <text class="small" x="80" y="178">10 independent runs per profile; restricted profiles succeed by correct escalation</text>
+  <text class="small" x="80" y="178">10 separate runs per profile; restricted profiles succeed by correct escalation</text>
   <line class="grid" x1="270" y1="200" x2="270" y2="600"/>
   <line class="grid" x1="395" y1="200" x2="395" y2="600"/>
   <line class="grid" x1="520" y1="200" x2="520" y2="600"/>
@@ -74,7 +74,7 @@
   <text class="small" x="258" y="661">repair-capable profile</text>
 
   <rect x="855" y="115" width="495" height="570" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
-  <text class="panel-title" x="885" y="155">B. Restricted-profile intervention</text>
+  <text class="panel-title" x="885" y="155">B. Sequential restricted-profile comparison</text>
   <text class="small" x="885" y="178">20 runs per arm · open = baseline · filled = authority contract</text>
   <line class="grid" x1="950" y1="205" x2="950" y2="535"/>
   <line class="grid" x1="1035" y1="205" x2="1035" y2="535"/>
