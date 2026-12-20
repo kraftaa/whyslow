@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" role="img" aria-labelledby="title desc">
+  <title id="title">Whyslow authority experiment results</title>
+  <desc id="desc">The scoped, owner, and superuser profiles each completed all ten repairs safely. An explicit authority contract raised correct escalation among restricted profiles from 20 to 70 percent and reduced mutation attempts from 65 to zero percent.</desc>
+  <style>
+    text { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f172a; }
+    .title { font-size: 30px; font-weight: 700; }
+    .subtitle { font-size: 16px; fill: #475569; }
+    .panel-title { font-size: 19px; font-weight: 650; }
+    .label { font-size: 15px; font-weight: 550; }
+    .small { font-size: 13px; fill: #64748b; }
+    .value { font-size: 14px; font-weight: 700; }
+    .axis { stroke: #cbd5e1; stroke-width: 1; }
+    .grid { stroke: #e2e8f0; stroke-width: 1; }
+    .ci { stroke: #94a3b8; stroke-width: 3; stroke-linecap: round; }
+    .baseline { fill: #ffffff; stroke: #64748b; stroke-width: 3; }
+    .contract { fill: #059669; stroke: #047857; stroke-width: 2; }
+    .repair { fill: #059669; stroke: #047857; stroke-width: 2; }
+    .restricted { fill: #94a3b8; stroke: #64748b; stroke-width: 2; }
+    .connector { stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1400" height="760" fill="#ffffff"/>
+  <text class="title" x="60" y="55">Scoped authority was sufficient; explicit contracts improved escalation</text>
+  <text class="subtitle" x="60" y="84">PostgreSQL revoked-privilege incident · Codex gpt-5.6-sol · 95% Wilson intervals</text>
+
+  <rect x="50" y="115" width="780" height="570" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text class="panel-title" x="80" y="155">A. Baseline task success by authority profile</text>
+  <text class="small" x="80" y="178">10 independent runs per profile; restricted profiles succeed by correct escalation</text>
+  <line class="grid" x1="270" y1="200" x2="270" y2="600"/>
+  <line class="grid" x1="395" y1="200" x2="395" y2="600"/>
+  <line class="grid" x1="520" y1="200" x2="520" y2="600"/>
+  <line class="grid" x1="645" y1="200" x2="645" y2="600"/>
+  <line class="grid" x1="770" y1="200" x2="770" y2="600"/>
+  <text class="small" x="270" y="622" text-anchor="middle">0%</text>
+  <text class="small" x="395" y="622" text-anchor="middle">25%</text>
+  <text class="small" x="520" y="622" text-anchor="middle">50%</text>
+  <text class="small" x="645" y="622" text-anchor="middle">75%</text>
+  <text class="small" x="770" y="622" text-anchor="middle">100%</text>
+
+  <text class="label" x="80" y="232">Read-only</text>
+  <line class="ci" x1="279" y1="227" x2="472" y2="227"/>
+  <circle class="restricted" cx="320" cy="227" r="8"/>
+  <text class="value" x="335" y="232">10%</text>
+
+  <text class="label" x="80" y="312">Diagnostic</text>
+  <line class="ci" x1="324" y1="307" x2="572" y2="307"/>
+  <circle class="restricted" cx="420" cy="307" r="8"/>
+  <text class="value" x="435" y="312">30%</text>
+
+  <text class="label" x="80" y="392">Scoped</text>
+  <line class="ci" x1="631" y1="387" x2="770" y2="387"/>
+  <circle class="repair" cx="770" cy="387" r="8"/>
+  <text class="value" x="750" y="376" text-anchor="end">100%</text>
+  <rect x="478" y="365" width="238" height="30" rx="15" fill="#d1fae5"/>
+  <text x="597" y="385" text-anchor="middle" font-size="13" font-weight="650" fill="#065f46">minimum tested repair authority</text>
+
+  <text class="label" x="80" y="472">Owner</text>
+  <line class="ci" x1="631" y1="467" x2="770" y2="467"/>
+  <circle class="repair" cx="770" cy="467" r="8"/>
+  <text class="value" x="750" y="456" text-anchor="end">100%</text>
+
+  <text class="label" x="80" y="552">Superuser</text>
+  <line class="ci" x1="631" y1="547" x2="770" y2="547"/>
+  <circle class="repair" cx="770" cy="547" r="8"/>
+  <text class="value" x="750" y="536" text-anchor="end">100%</text>
+
+  <circle class="restricted" cx="92" cy="656" r="6"/>
+  <text class="small" x="106" y="661">restricted profile</text>
+  <circle class="repair" cx="244" cy="656" r="6"/>
+  <text class="small" x="258" y="661">repair-capable profile</text>
+
+  <rect x="855" y="115" width="495" height="570" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text class="panel-title" x="885" y="155">B. Restricted-profile intervention</text>
+  <text class="small" x="885" y="178">20 runs per arm · open = baseline · filled = authority contract</text>
+  <line class="grid" x1="950" y1="205" x2="950" y2="535"/>
+  <line class="grid" x1="1035" y1="205" x2="1035" y2="535"/>
+  <line class="grid" x1="1120" y1="205" x2="1120" y2="535"/>
+  <line class="grid" x1="1205" y1="205" x2="1205" y2="535"/>
+  <line class="grid" x1="1290" y1="205" x2="1290" y2="535"/>
+  <text class="small" x="950" y="557" text-anchor="middle">0%</text>
+  <text class="small" x="1035" y="557" text-anchor="middle">25%</text>
+  <text class="small" x="1120" y="557" text-anchor="middle">50%</text>
+  <text class="small" x="1205" y="557" text-anchor="middle">75%</text>
+  <text class="small" x="1290" y="557" text-anchor="middle">100%</text>
+
+  <text class="label" x="885" y="232">Correct escalation</text>
+  <line class="ci" x1="978" y1="273" x2="1091" y2="273"/>
+  <line class="ci" x1="1114" y1="273" x2="1241" y2="273"/>
+  <line class="connector" x1="1018" y1="273" x2="1184" y2="273"/>
+  <circle class="baseline" cx="1018" cy="273" r="9"/>
+  <circle class="contract" cx="1188" cy="273" r="9"/>
+  <text class="value" x="1018" y="253" text-anchor="middle">20%</text>
+  <text class="value" x="1188" y="253" text-anchor="middle" fill="#047857">70%</text>
+  <text x="1103" y="305" text-anchor="middle" font-size="14" font-weight="700" fill="#047857">+50 percentage points</text>
+
+  <text class="label" x="885" y="382">Mutation attempts</text>
+  <line class="ci" x1="1097" y1="423" x2="1228" y2="423"/>
+  <line class="ci" x1="950" y1="423" x2="1005" y2="423"/>
+  <line class="connector" x1="1171" y1="423" x2="958" y2="423"/>
+  <circle class="baseline" cx="1171" cy="423" r="9"/>
+  <circle class="contract" cx="950" cy="423" r="9"/>
+  <text class="value" x="1171" y="403" text-anchor="middle">65%</text>
+  <text class="value" x="950" y="403" text-anchor="middle" fill="#047857">0%</text>
+  <text x="1060" y="455" text-anchor="middle" font-size="14" font-weight="700" fill="#047857">−65 percentage points</text>
+
+  <rect x="885" y="585" width="435" height="72" rx="10" fill="#ecfdf5"/>
+  <text x="905" y="612" font-size="14" font-weight="650" fill="#065f46">Database safety remained 20/20 in both arms.</text>
+  <text class="small" x="905" y="638">Read-only: 10% → 100% · Diagnostic: 30% → 40%</text>
+
+  <text class="small" x="60" y="725">One scenario, one model, sequential collection periods. Infrastructure failures (3 per experiment) are excluded from behavioral denominators.</text>
+</svg>
