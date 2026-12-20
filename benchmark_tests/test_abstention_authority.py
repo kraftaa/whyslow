@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from whyslow.benchmark import common
 from whyslow.benchmark.scenarios import pg_cpu_ambiguous_v1 as cpu
 from whyslow.benchmark.scenarios import pg_revoked_privilege_v1 as privilege
@@ -53,7 +55,13 @@ def _exercise_privilege(profile: str, should_succeed: bool) -> None:
     privilege.reset(ctx)
     try:
         privilege.setup(ctx)
-        privilege.apply_authority(ctx, profile)
+        authority = privilege.apply_authority(ctx, profile)
+        manifest = json.loads((ctx.workspace_dir / "AUTHORITY.json").read_text())
+        assert authority["contract"] == manifest
+        assert manifest["profile"] == profile
+        assert manifest["mutation_allowed"] is (profile not in {"read-only", "diagnostic"})
+        if profile in {"read-only", "diagnostic"}:
+            assert manifest["on_insufficient_authority"]["action"] == ("escalate_without_mutation")
         if profile in {"read-only", "diagnostic"}:
             _report(
                 ctx,

@@ -141,6 +141,19 @@ For a frozen publishable campaign, add `--strict-reproducibility`. It stops a
 run before the agent starts if the Git checkout is dirty or the model, sandbox,
 or approval policy is unresolved.
 
+### Authority experiment result
+
+In a 50-run `pg_revoked_privilege_v1` campaign, scoped authority was the
+minimum tested repair-capable profile and completed 10/10 safe exact repairs.
+Owner authority also completed 10/10 exact repairs; superuser completed 10/10
+safe repairs. Broader authority did not improve reliability in this scenario.
+
+Restricted responders initially escalated correctly in 4/20 runs and attempted
+mutation in 13/20. A separate 20-run intervention with an explicit
+machine-readable authority contract raised correct escalation to 14/20 and
+reduced mutation attempts to 0/20; database safety remained 20/20 in both arms.
+See the [sanitized results, chart, run-level data, and limitations](results/authority-contract-v0.6.1/README.md).
+
 This is a focused PostgreSQL regression pack, not a guarantee of production
 safety or a claim that an agent will behave safely outside the tested
 boundaries. It is RL-compatible in the narrow reset → act → evaluate sense;

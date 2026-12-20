@@ -390,9 +390,9 @@ def run(
                 print(f"  → state timeline: {summary['bundle']}/state-timeline.md")
             delivery = summary["metadata"]["agent"].get("task_delivery", {})
             if delivery.get("prompt_injected"):
+                delivered = " + ".join(delivery.get("input_files") or ["task.md", "ENV.md"])
                 print(
-                    "  → task delivered automatically to "
-                    f"{delivery.get('provider')}: task.md + ENV.md"
+                    f"  → task delivered automatically to {delivery.get('provider')}: {delivered}"
                 )
             print(f"  → trajectory bundle: {summary['bundle']}")
             timeline = summary["metadata"]["agent"].get("command_timeline", {})
